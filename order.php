@@ -20,8 +20,6 @@ function inputString(array $source, string $key, string $default = ""): string
 }
 
 $errors = [];
-$successMessage = $_SESSION["order_success_message"] ?? "";
-unset($_SESSION["order_success_message"]);
 
 $form = [
     "customer_name" => "",
@@ -104,12 +102,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $statement->execute();
 
             $orderReference = (string) $conn->insert_id;
-            $_SESSION["order_success_message"] =
-                "Your order was received. Your reference number is " . $orderReference . ".";
             $_SESSION["order_csrf_token"] = bin2hex(random_bytes(32));
-            header("Location: order.php");
+            $message = implode("\n", [
+                "Hello ZUT Restaurant, I would like to place an order.",
+                "Order reference: " . $orderReference,
+                "Name: " . $form["customer_name"],
+                "Phone: " . $form["phone"],
+                "Order type: " . ($form["order_type"] === "delivery" ? "Delivery" : "Takeaway"),
+                "Items: " . $form["items"],
+                ...($form["order_type"] === "delivery"
+                    ? ["Delivery address: " . $form["delivery_address"]]
+                    : []),
+                "Notes: " . ($form["notes"] !== "" ? $form["notes"] : "None"),
+            ]);
+            header("Location: https://wa.me/260572205511?text=" . rawurlencode($message), true, 303);
             exit;
-        } catch (RuntimeException $exception) {
+        } catch (mysqli_sql_exception | RuntimeException $exception) {
             error_log("Restaurant order submission failed: " . $exception->getMessage());
             http_response_code(500);
             $errors[] = "We could not save your order. Please try again later or contact the restaurant by phone.";
@@ -140,12 +148,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <section class="order-intro">
             <p class="eyebrow">ZUT RESTAURANT</p>
             <h1>Place an Order</h1>
-            <p>Your contact and order details are saved so the restaurant can process your order. No payment is taken on this page.</p>
+            <p>Your order will be saved and opened as a prefilled message to the restaurant. Review and send it in WhatsApp. No payment is taken on this page.</p>
         </section>
-
-        <?php if ($successMessage !== ""): ?>
-            <p class="order-notice order-notice-success" role="status"><?= escapeHtml($successMessage) ?></p>
-        <?php endif; ?>
 
         <?php if ($errors): ?>
             <div class="order-notice order-notice-error" role="alert">

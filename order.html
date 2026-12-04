@@ -21,7 +21,7 @@
         <section class="order-intro">
             <p class="eyebrow">ZUT RESTAURANT</p>
             <h1>Place an Order</h1>
-            <p>Enter your details to send your order directly to the restaurant.</p>
+            <p>Enter your details to send your order to the restaurant. If automatic delivery is unavailable, you can review and send a prefilled WhatsApp message.</p>
         </section>
 
         <form class="order-form" id="order-form">
@@ -70,9 +70,44 @@
         const itemsField = document.querySelector("#items");
         const statusMessage = document.querySelector("#order-status");
         const submitButton = orderForm.querySelector("button[type=submit]");
+        const whatsappNumber = "260572205511";
 
         const selectedItems = new URLSearchParams(window.location.search).get("items");
         if (selectedItems) itemsField.value = selectedItems;
+
+        function createWhatsAppOrderLink(data) {
+            const orderTypeLabel = data.get("order_type") === "delivery" ? "Delivery" : "Takeaway";
+            const messageLines = [
+                "Hello ZUT Restaurant, I would like to place an order.",
+                `Name: ${data.get("customer_name")}`,
+                `Phone: ${data.get("phone")}`,
+                `Order type: ${orderTypeLabel}`,
+                `Items: ${data.get("items")}`,
+            ];
+
+            if (orderTypeLabel === "Delivery") {
+                messageLines.push(`Delivery address: ${data.get("delivery_address")}`);
+            }
+
+            messageLines.push(`Notes: ${data.get("notes") || "None"}`);
+
+            const link = document.createElement("a");
+            link.className = "website-order-link";
+            link.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(messageLines.join("\n"))}`;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Send Order";
+            link.setAttribute("aria-label", "Send order to the restaurant");
+            return link;
+        }
+
+        function showWhatsAppFallback(data) {
+            statusMessage.classList.add("order-notice-error");
+            statusMessage.replaceChildren(
+                document.createTextNode("Automatic delivery is unavailable. Review the message and tap Send in WhatsApp: ")
+            );
+            statusMessage.append(createWhatsAppOrderLink(data));
+        }
 
         function updateDeliveryAddress() {
             const isDelivery = orderType.value === "delivery";
@@ -91,7 +126,7 @@
             statusMessage.textContent = "Sending your order…";
             submitButton.disabled = true;
 
-            fetch("/api/order", {
+            fetch(new URL("/api/order", window.location.href), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(Object.fromEntries(data.entries())),
@@ -106,8 +141,8 @@
                     updateDeliveryAddress();
                 })
                 .catch(error => {
-                    statusMessage.classList.add("order-notice-error");
-                    statusMessage.textContent = error.message || "We could not send your order. Please call the restaurant.";
+                    console.error("Automatic order delivery failed:", error);
+                    showWhatsAppFallback(data);
                 })
                 .finally(() => {
                     submitButton.disabled = false;

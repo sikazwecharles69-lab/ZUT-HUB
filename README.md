@@ -2,9 +2,15 @@
 
 ## Running the restaurant site with order storage
 
-The Vercel site sends order details to the restaurant through the WhatsApp
-Cloud API. The local PHP/MySQL order-saving form is available with PHP, MySQL,
-and the PHP `mysqli` extension (for example, through XAMPP).
+The order forms send orders to the restaurant WhatsApp number `0572205511`
+(international format `260572205511`). On Vercel, the site first tries to send
+the order using the WhatsApp Cloud API. If that is unavailable, it creates a
+prefilled WhatsApp message for the customer to review and send. Customers must
+tap **Send** in WhatsApp for the fallback message to reach the restaurant.
+
+The local PHP/MySQL order form is available with PHP, MySQL, and the PHP
+`mysqli` extension (for example, through XAMPP). It saves the order, then opens
+a prefilled WhatsApp message to the same number for the customer to send.
 
 1. Start Apache and MySQL in XAMPP.
 2. Import `schema.sql` in phpMyAdmin, or run it with the MySQL command-line client.

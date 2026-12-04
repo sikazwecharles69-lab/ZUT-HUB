@@ -599,6 +599,10 @@ footer h2 {
     margin-bottom: 0;
 }
 
+.order-notice .website-order-link {
+    margin: .5rem;
+}
+
 footer {
     padding: 2.5rem 1.5rem;
     color: #dce5f1;
